@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1920, height=300">
+<title>Machinist Alerts</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    width: 1920px;
+    height: 300px;
+    background: transparent;
+    overflow: hidden;
+    font-family: 'Special Elite', serif;
+  }
+
+  /* ── STAGE ─────────────────────────────────────── */
+  #stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  /* ── ALERT WRAPPER ─────────────────────────────── */
+  .alert {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .alert.show {
+    animation: alertIn 0.5s cubic-bezier(0.34,1.56,0.64,1) forwards;
+  }
+  .alert.hide {
+    animation: alertOut 0.4s ease-in forwards;
+  }
+
+  @keyframes alertIn {
+    from { opacity: 0; transform: translateY(-50px) scale(0.88); }
+    to   { opacity: 1; transform: translateY(0)     scale(1);    }
+  }
+  @keyframes alertOut {
+    from { opacity: 1; transform: translateY(0)    scale(1);    }
+    to   { opacity: 0; transform: translateY(30px) scale(0.92); }
+  }
+
+  /* ── BOX ───────────────────────────────────────── */
+  .alert-box {
+    position: relative;
+    width: 760px;
+    padding: 26px 72px;
+    text-align: center;
+    background: linear-gradient(135deg, rgba(14,9,2,0.97), rgba(32,20,5,0.97));
+    border: 4px solid #8b6914;
+    box-shadow:
+      0 0 0 1px #c9951a,
+      0 0 0 8px rgba(8,5,1,0.95),
+      0 0 0 10px #4a3400,
+      0 0 40px rgba(200,140,20,0.6),
+      0 0 90px rgba(200,140,20,0.2);
+  }
+
+  /* Rivets */
+  .rivet {
+    position: absolute;
+    width: 13px; height: 13px;
+    background: radial-gradient(circle at 35% 35%, #e8c840, #7a5810 65%, #2a1800);
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.9);
+  }
+  .rivet.tl { top:7px;  left:7px;  }
+  .rivet.tr { top:7px;  right:7px; }
+  .rivet.bl { bottom:7px; left:7px;  }
+  .rivet.br { bottom:7px; right:7px; }
+
+  /* Horizontal rules */
+  .rule {
+    position: absolute;
+    left: 72px; right: 72px; height: 1px;
+    background: linear-gradient(90deg, transparent, #8b6914, #c9951a 50%, #8b6914, transparent);
+    opacity: 0.7;
+  }
+  .rule-top    { top: 16px; }
+  .rule-bottom { bottom: 16px; }
+
+  /* Gears */
+  .gear-l, .gear-r {
+    position: absolute;
+    top: 50%; font-size: 46px;
+    color: #8b6914;
+    line-height: 1;
+  }
+  .gear-l { left:14px;  transform: translateY(-50%); animation: gearCW  4s linear infinite; }
+  .gear-r { right:14px; transform: translateY(-50%); animation: gearCCW 4s linear infinite; }
+
+  @keyframes gearCW  { from{transform:translateY(-50%) rotate(0deg);}   to{transform:translateY(-50%) rotate(360deg);}  }
+  @keyframes gearCCW { from{transform:translateY(-50%) rotate(0deg);}   to{transform:translateY(-50%) rotate(-360deg);} }
+
+  /* ── TEXT ELEMENTS ─────────────────────────────── */
+  .alert-icon {
+    font-size: 26px; margin-bottom: 2px;
+    animation: iconPop 0.5s 0.2s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+  @keyframes iconPop {
+    from { opacity:0; transform:scale(0) rotate(-20deg); }
+    to   { opacity:1; transform:scale(1) rotate(0deg);   }
+  }
+
+  .alert-type {
+    font-family: 'Special Elite', serif;
+    font-size: 12px; letter-spacing: 7px;
+    color: #8b6914; text-transform: uppercase;
+    margin-bottom: 4px;
+    animation: typeIn 0.4s 0.25s ease both;
+  }
+  @keyframes typeIn {
+    from { opacity:0; letter-spacing:14px; }
+    to   { opacity:1; letter-spacing:7px;  }
+  }
+
+  .alert-name {
+    font-family: 'Cinzel', serif;
+    font-size: 36px; font-weight: 900;
+    color: #e8b830; letter-spacing: 3px; line-height: 1.1;
+    text-shadow: 0 0 20px rgba(230,180,30,0.7), 0 0 50px rgba(230,180,30,0.25);
+    animation: nameIn 0.55s 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+  @keyframes nameIn {
+    from { opacity:0; transform:scale(0.7); }
+    to   { opacity:1; transform:scale(1);   }
+  }
+
+  .accent-bar {
+    height: 2px; margin: 8px auto 0;
+    background: linear-gradient(90deg, transparent, #c9951a, #e8b830, #c9951a, transparent);
+    animation: barIn 0.45s 0.55s ease both;
+  }
+  @keyframes barIn {
+    from { width:0; }
+    to   { width:260px; }
+  }
+
+  .alert-sub {
+    font-family: 'Special Elite', serif;
+    font-size: 15px; color: #c9951a; letter-spacing: 3px; margin-top: 7px;
+    animation: subIn 0.35s 0.7s ease both;
+  }
+  @keyframes subIn {
+    from { opacity:0; transform:translateY(8px); }
+    to   { opacity:1; transform:translateY(0);   }
+  }
+
+  /* ── SPARKS ────────────────────────────────────── */
+  .spark {
+    position: absolute;
+    width: 3px; height: 3px; border-radius: 50%;
+    background: #ff9900;
+    box-shadow: 0 0 5px #ff9900, 0 0 10px #ff6600;
+    animation: sparkFly linear forwards;
+    pointer-events: none;
+  }
+  @keyframes sparkFly {
+    0%   { opacity:1; transform:translate(0,0) scale(1); }
+    100% { opacity:0; transform:translate(var(--sx),var(--sy)) scale(0.2); }
+  }
+
+  /* ── STEAM ─────────────────────────────────────── */
+  .steam-puff {
+    position: absolute;
+    width: 55px; height: 55px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(220,200,160,0.45), transparent 70%);
+    animation: steamUp ease-out forwards;
+    pointer-events: none;
+  }
+  @keyframes steamUp {
+    0%   { opacity:0;   transform:scale(0.3) translateY(0); }
+    30%  { opacity:0.65; }
+    100% { opacity:0;   transform:scale(2.2) translateY(-70px); }
+  }
+
+  /* ── FORGE GLOW ────────────────────────────────── */
+  .forge-glow {
+    position: absolute;
+    bottom: -8px; left: 50%; transform: translateX(-50%);
+    width: 600px; height: 90px;
+    background: radial-gradient(ellipse, rgba(255,80,10,0.22) 0%, transparent 70%);
+    animation: flickerGlow 0.13s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+  @keyframes flickerGlow { from{opacity:0.7;} to{opacity:1;} }
+
+  /* ── COLOR THEMES ──────────────────────────────── */
+  /* follow — gold */
+  .theme-follow .alert-box {
+    border-color: #8b6914;
+    box-shadow: 0 0 0 1px #c9951a, 0 0 0 8px rgba(8,5,1,0.95), 0 0 0 10px #4a3400, 0 0 45px rgba(200,140,20,0.7), 0 0 90px rgba(200,140,20,0.25);
+  }
+
+  /* subscription — bright gold */
+  .theme-subscription .alert-box {
+    border-color: #c9951a;
+    box-shadow: 0 0 0 1px #e8b830, 0 0 0 8px rgba(8,5,1,0.95), 0 0 0 10px #6a5000, 0 0 55px rgba(230,180,30,0.8), 0 0 110px rgba(230,180,30,0.3);
+  }
+  .theme-subscription .alert-name { color:#ffe060; text-shadow:0 0 20px rgba(255,220,60,0.8), 0 0 50px rgba(255,180,20,0.4); }
+  .theme-subscription .gear-l,
+  .theme-subscription .gear-r { color:#c9951a; }
+
+  /* donation — green */
+  .theme-donation .alert-box {
+    border-color: #3a7a10;
+    box-shadow: 0 0 0 1px #5aaa30, 0 0 0 8px rgba(4,8,2,0.95), 0 0 0 10px #143800, 0 0 45px rgba(70,150,20,0.65), 0 0 90px rgba(70,150,20,0.2);
+  }
+  .theme-donation .alert-name { color:#80e040; text-shadow:0 0 20px rgba(80,200,30,0.75); }
+  .theme-donation .alert-type { color:#3a7a10; }
+  .theme-donation .alert-sub  { color:#5aaa30; }
+  .theme-donation .gear-l,
+  .theme-donation .gear-r { color:#3a7a10; }
+  .theme-donation .rule { background:linear-gradient(90deg,transparent,#3a7a10,#5aaa30 50%,#3a7a10,transparent); }
+  .theme-donation .forge-glow { background:radial-gradient(ellipse,rgba(40,160,10,0.25) 0%,transparent 70%); }
+
+  /* raid — copper/orange */
+  .theme-raid .alert-box {
+    border-color: #904010;
+    box-shadow: 0 0 0 1px #d06020, 0 0 0 8px rgba(8,3,1,0.95), 0 0 0 10px #481800, 0 0 55px rgba(190,70,15,0.75), 0 0 110px rgba(190,70,15,0.25);
+  }
+  .theme-raid .alert-name { color:#ff9050; text-shadow:0 0 20px rgba(255,100,30,0.8); }
+  .theme-raid .alert-type { color:#904010; }
+  .theme-raid .alert-sub  { color:#d06020; }
+  .theme-raid .gear-l,
+  .theme-raid .gear-r { color:#b05020; }
+  .theme-raid .rule { background:linear-gradient(90deg,transparent,#904010,#d06020 50%,#904010,transparent); }
+  .theme-raid .forge-glow { background:radial-gradient(ellipse,rgba(255,50,5,0.35) 0%,transparent 70%); }
+
+  /* bits — purple */
+  .theme-bits .alert-box {
+    border-color: #5828a0;
+    box-shadow: 0 0 0 1px #8050c8, 0 0 0 8px rgba(5,2,8,0.95), 0 0 0 10px #280e48, 0 0 45px rgba(110,50,190,0.65), 0 0 90px rgba(110,50,190,0.2);
+  }
+  .theme-bits .alert-name { color:#c090ff; text-shadow:0 0 20px rgba(150,80,255,0.8); }
+  .theme-bits .alert-type { color:#6030a8; }
+  .theme-bits .alert-sub  { color:#8050c8; }
+  .theme-bits .gear-l,
+  .theme-bits .gear-r { color:#6030a8; }
+  .theme-bits .rule { background:linear-gradient(90deg,transparent,#5828a0,#8050c8 50%,#5828a0,transparent); }
+  .theme-bits .forge-glow { background:radial-gradient(ellipse,rgba(110,30,210,0.3) 0%,transparent 70%); }
+</style>
+</head>
+<body>
+
+<div id="stage"></div>
+
+<script>
+  // ── Alert definitions ───────────────────────────────────────────
+  const ALERT_DURATION = 7000; // ms visible before hiding
+
+  const themes = {
+    follow:       { theme:'follow',       icon:'🔔', typeLabel:'New Follower',   nameKey:'name',   subFn: d => 'Welcome to the Machine Shop!  ⚙' },
+    subscription: { theme:'subscription', icon:'⭐', typeLabel:'New Subscriber', nameKey:'name',   subFn: d => `${d.amount ? 'Tier '+d.amount : 'Tier 1'} — Welcome to the crew!` },
+    donation:     { theme:'donation',     icon:'💰', typeLabel:'Donation',       nameKey:'name',   subFn: d => `$${d.amount || '?'} — ${d.message || 'Thanks for the support!'}` },
+    raid:         { theme:'raid',         icon:'⚔',  typeLabel:'Incoming Raid!', nameKey:'name',   subFn: d => `${d.amount || '?'} raiders arrived!  🔧` },
+    bits:         { theme:'bits',         icon:'💎', typeLabel:'Bits Cheer',     nameKey:'name',   subFn: d => `${d.amount || '?'} bits — Much appreciated!` },
+  };
+
+  // ── Particle helpers ────────────────────────────────────────────
+  function makeSparks(container, count) {
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('div');
+      el.className = 'spark';
+      const sx = (Math.random() - 0.5) * 320;
+      const sy = -(Math.random() * 220 + 40);
+      const delay = Math.random() * 1.6;
+      const dur   = 0.7 + Math.random() * 1.1;
+      const left  = 760 + (Math.random() - 0.5) * 260;  // centred around mid of 1920
+      const top   = 150 + (Math.random() - 0.5) * 80;
+      Object.assign(el.style, {
+        left: left + 'px', top: top + 'px',
+        '--sx': sx + 'px', '--sy': sy + 'px',
+        animationDuration: dur + 's',
+        animationDelay: delay + 's'
+      });
+      container.appendChild(el);
+    }
+  }
+
+  function makeSteam(container, count) {
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('div');
+      el.className = 'steam-puff';
+      const left  = 580 + Math.random() * 360;
+      const delay = Math.random() * 2;
+      const dur   = 1.5 + Math.random() * 2;
+      Object.assign(el.style, {
+        left: left + 'px', bottom: '20px',
+        animationDuration: dur + 's',
+        animationDelay: delay + 's'
+      });
+      container.appendChild(el);
+    }
+  }
+
+  // ── Render alert ────────────────────────────────────────────────
+  let hideTimer = null;
+
+  function showAlert(type, data) {
+    const def = themes[type];
+    if (!def) return;
+
+    const stage = document.getElementById('stage');
+
+    // Clear any existing alert immediately
+    stage.innerHTML = '';
+    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+
+    // Name display
+    const name = (data && data.name) ? data.name : 'Anonymous';
+    const subMsg = def.subFn(data || {});
+
+    // Build DOM
+    const wrap = document.createElement('div');
+    wrap.className = `alert theme-${def.theme}`;
+
+    wrap.innerHTML = `
+      <div class="forge-glow"></div>
+      <div class="alert-box">
+        <div class="rivet tl"></div><div class="rivet tr"></div>
+        <div class="rivet bl"></div><div class="rivet br"></div>
+        <div class="rule rule-top"></div>
+        <div class="rule rule-bottom"></div>
+        <div class="gear-l">⚙</div>
+        <div class="gear-r">⚙</div>
+        <div class="alert-icon">${def.icon}</div>
+        <div class="alert-type">${def.typeLabel}</div>
+        <div class="alert-name">${name}</div>
+        <div class="accent-bar"></div>
+        <div class="alert-sub">${subMsg}</div>
+      </div>
+    `;
+
+    stage.appendChild(wrap);
+
+    // Add particles
+    makeSparks(stage, 22);
+    makeSteam(stage, 4);
+
+    // Trigger show animation
+    requestAnimationFrame(() => wrap.classList.add('show'));
+
+    // Auto-hide after duration
+    hideTimer = setTimeout(() => {
+      wrap.classList.remove('show');
+      wrap.classList.add('hide');
+      setTimeout(() => { stage.innerHTML = ''; }, 500);
+    }, ALERT_DURATION);
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  //  STREAMLABS EVENT LISTENER
+  //  Streamlabs fires a "onEventReceived" message to browser
+  //  sources loaded via the Widget URL system.
+  //  This catches those events and triggers the right alert.
+  // ══════════════════════════════════════════════════════════════
+  window.addEventListener('onEventReceived', function(obj) {
+    const event = obj.detail;
+    if (!event) return;
+
+    const type = event.listener; // e.g. "follower-latest", "subscriber-latest"
+    const data = event.event;
+
+    if (type === 'follower-latest') {
+      showAlert('follow', { name: data.name });
+    }
+    else if (type === 'subscriber-latest') {
+      showAlert('subscription', { name: data.name, amount: data.tier });
+    }
+    else if (type === 'donation-latest' || type === 'tip-latest') {
+      showAlert('donation', { name: data.name, amount: data.amount, message: data.message });
+    }
+    else if (type === 'raid-latest') {
+      showAlert('raid', { name: data.name, amount: data.raiders });
+    }
+    else if (type === 'cheer-latest' || type === 'bits-latest') {
+      showAlert('bits', { name: data.name, amount: data.amount });
+    }
+  });
+
+  // ── Also listen for the older Streamlabs SE format ─────────────
+  window.addEventListener('message', function(e) {
+    try {
+      const data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+      if (!data || !data.type) return;
+
+      // StreamElements fallback
+      if (data.type === 'event') {
+        const map = {
+          'follow': 'follow',
+          'subscriber': 'subscription',
+          'tip': 'donation',
+          'raid': 'raid',
+          'cheer': 'bits'
+        };
+        const alertType = map[data.event?.type];
+        if (alertType) showAlert(alertType, data.event?.data || {});
+      }
+    } catch(err) {}
+  });
+
+  // ══════════════════════════════════════════════════════════════
+  //  STREAMLABS WIDGET URL SETUP INSTRUCTIONS
+  // ══════════════════════════════════════════════════════════════
+  //
+  //  OPTION A — Use as a Streamlabs Alert Box replacement:
+  //  1. In Streamlabs Dashboard → Alert Box → copy the Widget URL
+  //  2. In Streamlabs Desktop → Add Source → Browser Source
+  //  3. Paste the Widget URL as the URL (NOT local file)
+  //  4. Width: 1920, Height: 300
+  //  5. Position the source at the TOP of your scene (y=80)
+  //
+  //  WAIT — this file needs to be hosted, not local, to receive
+  //  Streamlabs events. See OPTION B below.
+  //
+  //  OPTION B — Host this file (easiest free method):
+  //  1. Go to https://github.com and create a free account
+  //  2. Create a new repository, upload this HTML file
+  //  3. Go to repository Settings → Pages → set source to main branch
+  //  4. GitHub gives you a URL like: https://yourname.github.io/repo/alert-animation.html
+  //  5. Add that URL as a Browser Source in Streamlabs (width 1920, height 300)
+  //  6. Streamlabs events will fire to it automatically
+  //
+  //  OPTION C — Use Streamlabs' own Alert Box widget URL:
+  //  This file also works if you add it as a custom theme in the
+  //  Streamlabs alert box editor. Go to Alert Box → Manage on Web
+  //  → look for "Custom" alert type → paste this file's HTML/CSS/JS
+  //  into the respective fields.
+  //
+  // ══════════════════════════════════════════════════════════════
+</script>
+
+</body>
+</html>
